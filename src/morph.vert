@@ -1,0 +1,40 @@
+#version 330
+layout(location=0) in vec4 source;
+layout(location=1) in vec4 target;
+uniform vec4 cue;
+out vec2 uv;
+flat out vec4 tint;
+flat out int symbol;
+void main(){
+    const vec2 corners[6]=vec2[6](vec2(0),vec2(1,0),vec2(1),vec2(0),vec2(1),vec2(0,1));
+    uv=corners[gl_VertexID%6];
+    float seed=target.z;
+    float t=cue.y*2.22;
+    float lane=floor(source.y/28.);
+    float t0=.062+.15*seed+.053*cos(lane*7.);
+    float u=clamp((t-t0)/(.54+.093*seed),0.,1.);
+    float snap=1.-smoothstep(.87,1.21,t);
+    float f=smoothstep(.04,.93,u);
+    float weight=sin(u*3.1416);
+    vec2 p=mix(source.xy,target.xy,f);
+    vec2 d=source.xy-vec2(1920,1080);
+    float pulse=fract(sin(lane*31.+floor(t*27.))*457.34);
+    p.x+=step(.76,pulse)*(pulse-.81)*1700.*smoothstep(.01,.16,t)*(1.-smoothstep(.15,.41,t));
+    float turn=sign(sin(lane*3.2+.02*source.x));
+    p+=weight*weight*(vec2(d.y,-d.x)*(.08+.28*seed)*turn+vec2(135.*sin(lane*11.+4.*u),-196.*cos(lane*.21+seed)));
+    float amp=2.43*(1.-smoothstep(.741,1.074,t));
+    p+=(target.xy-vec2(1920,1080))*amp*f;
+    vec2 size=mix(vec2(8,15),vec2(3,4)*(1.+amp),f);
+    p+=(uv-.5)*size;
+    gl_Position=vec4(p/vec2(1920,1080)-1.,0.,1.);
+    float l=source.z;
+    int code=l<.08?46:l<.19?58:l<.4?120:l<.57?111:l<.77?79:seed>.56?64:35;
+    if(source.w>.59)code=77;
+    symbol=code;
+    float white=.26+.92*sqrt(l);
+    vec3 col=mix(vec3(white),vec3(.078,.142,1.),source.w*(1.-f));
+    float flash=.61+.39*step(.24,fract(seed*81.+lane+floor(37.*t)*.618));
+    float thin=1.-smoothstep(.72,.995,f)*.968;
+    if(target.w>.5)thin=1.+.75*weight;
+    tint=vec4(mix(col,vec3(1),f)*(1.+.52*weight),snap*thin*mix(1.,flash,smoothstep(.0,.19,t)));
+}
